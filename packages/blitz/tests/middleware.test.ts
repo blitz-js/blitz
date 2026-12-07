@@ -3,7 +3,7 @@ import {createServer, IncomingMessage, ServerResponse} from "http"
 import fetch from "node-fetch"
 import listen from "test-listen"
 import {Stream} from "stream"
-import {Middleware} from "../src/index-server"
+import {Middleware, RequestMiddleware} from "../src/index-server"
 import {handleRequestWithMiddleware} from "../src/middleware"
 
 export function sendData(res: ServerResponse, body: any): void {
@@ -142,6 +142,19 @@ describe("handleRequestWithMiddleware", () => {
       expect(forbiddenMiddleware).not.toBeCalled()
       expect(res.status).toBe(500)
     })
+  })
+
+  it("does not treat a value returned by the last middleware as an error", async () => {
+    console.error = vi.fn()
+    const req = {} as IncomingMessage
+    const res = {} as ServerResponse
+    const middleware: RequestMiddleware<IncomingMessage, ServerResponse, unknown>[] = [
+      (_req, _res, next) => next(),
+      (_req, res) => res,
+    ]
+
+    await expect(handleRequestWithMiddleware(req, res, middleware)).resolves.toBeUndefined()
+    expect(console.error).not.toBeCalled()
   })
 })
 

@@ -110,8 +110,9 @@ export function compose(middleware: RequestMiddleware<any, any, any>[]) {
       }
     }
 
-    // return next(result as any)
-    return dispatch(0).then(next as any)
+    // Don't forward the value returned by the middleware chain (e.g. `res` from
+    // `return res.status(200).json(...)`) to `next`, which treats its first argument as an error
+    return dispatch(0).then(() => next?.())
   } as RequestMiddleware
 }
 
