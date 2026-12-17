@@ -513,10 +513,12 @@ export class SessionContextClass implements SessionContext {
       void NotSupportedMessage("$revokeAll")
       return
     }
+    // capture userId before $revoke() replaces the kernel with an anonymous session
+    const userId = this.$publicData.userId
     // revoke the current session which uses req/res
     await this.$revoke()
     // revoke other sessions for which there is no req/res object
-    await revokeAllSessionsForUser(this.$publicData.userId)
+    if (userId != null) await revokeAllSessionsForUser(userId)
     return
   }
 
