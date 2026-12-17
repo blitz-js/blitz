@@ -53,8 +53,11 @@ export function deserializeProps<P>(serializedProps: SuperJSONProps<P>): P {
 export function withSuperJSONPage<P extends AppProps>(
   Page: React.ComponentType<P>,
 ): React.ComponentType<SuperJSONProps<P>> {
-  function WithSuperJSON(serializedProps: SuperJSONProps<P>) {
-    return <Page {...deserializeProps<P>(serializedProps)} />
+  function WithSuperJSON(appProps: SuperJSONProps<P>) {
+    // gSSP/gSP attach `_superjson` to `pageProps`, not to the top-level AppProps
+    const {pageProps, ...rest} = appProps as any
+    const deserializedPageProps = pageProps ? deserializeProps(pageProps) : pageProps
+    return <Page {...(rest as P)} pageProps={deserializedPageProps} />
   }
 
   hoistNonReactStatics(WithSuperJSON, Page)
