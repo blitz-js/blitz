@@ -49,8 +49,11 @@ export function __internal_buildRpcClient({
   httpMethod,
 }: BuildRpcClientParams): RpcClient {
   const fullRoutePath = normalizeApiRoute("/api/rpc" + routePath)
-  const routePathURL = new URL(fullRoutePath, window.location.origin)
   const httpClient: RpcClientBase = async (params, opts = {}, signal = undefined) => {
+    // A fresh URL per call: sharing one mutable URL across calls lets
+    // concurrent requests overwrite each other's params and leaks stale
+    // params into later parameterless calls.
+    const routePathURL = new URL(fullRoutePath, window.location.origin)
     const debug = (await import("debug")).default("blitz:rpc")
     if (!opts.fromQueryHook && !opts.fromInvoke) {
       console.warn(
@@ -74,9 +77,11 @@ export function __internal_buildRpcClient({
       serialized = serialize(params)
     }
 
-    if (httpMethod === "GET" && serialized.json) {
+    if (httpMethod === "GET" && serialized.json !== undefined) {
       routePathURL.searchParams.set("params", stringify(serialized.json))
-      routePathURL.searchParams.set("meta", stringify(serialized.meta))
+      if (serialized.meta !== undefined) {
+        routePathURL.searchParams.set("meta", stringify(serialized.meta))
+      }
     }
 
     const {beforeHttpRequest, beforeHttpResponse} = globalThis.__BLITZ_MIDDLEWARE_HOOKS
